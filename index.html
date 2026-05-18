@@ -22,6 +22,7 @@
             justify-content: center;
             align-items: center;
             padding: 20px;
+            user-select: none;
         }
 
         /* BODY UTAMA GAMEBOT */
@@ -69,6 +70,15 @@
             margin-bottom: 8px;
             border-bottom: 2px dashed #0f110d;
             padding-bottom: 3px;
+        }
+
+        /* CANVAS UNTUK GAME DINO */
+        #dinoCanvas {
+            background: #8b956d;
+            display: block;
+            margin: 5px auto 0 auto;
+            border: 1px solid #4a533c;
+            cursor: pointer;
         }
 
         /* TOMBOL NAVIGASI MENU (Dipasang seperti D-Pad & Tombol Utama) */
@@ -200,12 +210,17 @@
             background: #9fa896;
             border-radius: 3px;
         }
+        
+        /* Mengatur link di dalam layar agar warnanya menyatu */
+        .screen a {
+            color: #0f110d;
+            font-weight: bold;
+        }
     </style>
 </head>
 <body>
 
     <div class="gamebot">
-        <!-- LAYAR UTAMA -->
         <div class="screen-border">
             <div class="screen" id="gamebot-screen">
                 <h2>WELCOME</h2>
@@ -214,7 +229,6 @@
             </div>
         </div>
 
-        <!-- HIASAN REPLIKA D-PAD & TOMBOL -->
         <div class="decoration">
             <div class="dpad">
                 <div class="dpad-cross dpad-h"></div>
@@ -226,7 +240,6 @@
             </div>
         </div>
 
-        <!-- TOMBOL MENU UTAMA -->
         <div class="controls">
             <div class="menu-title">-- PILIH MENU --</div>
             <div class="menu-buttons">
@@ -236,7 +249,6 @@
             </div>
         </div>
 
-        <!-- HIASAN SPEAKER -->
         <div class="speaker-grooves">
             <div class="groove"></div>
             <div class="groove"></div>
@@ -254,12 +266,19 @@
             kontak: false
         };
 
-        // Data Rahasia Game
-        let targetNumber = Math.floor(Math.random() * 10) + 1;
+        // Data Game Lain
         let clickCount = 0;
         let mathAnswer = 0;
 
+        // Variabel Pengendali Engine Game Dino
+        let dinoAnimationId;
+        let dino, obstacles, score, gameStarted;
+
         function loadMenu(menu) {
+            // Hentikan background loop game dino jika user pindah menu di tengah permainan
+            if(dinoAnimationId) cancelAnimationFrame(dinoAnimationId);
+            window.onkeydown = null; 
+
             // Reset highlight tombol
             document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('active'));
             document.getElementById(`btn-${menu}`).classList.add('active');
@@ -275,15 +294,13 @@
         function showChallenge(menu) {
             if (menu === 'biodata') {
                 screen.innerHTML = `
-                    <h2>🔒 LOCKED</h2>
-                    <p>Mainkan "TEBAK ANGKA" untuk membuka Biodata!</p>
-                    <div class="game-box">
-                        <label>Tebak (1-10):</label>
-                        <input type="number" id="input-tebak" min="1" max="10">
-                        <button onclick="playTebak()">SUBMIT</button>
-                        <p id="msg-tebak" style="color:#222;"></p>
+                    <div style="font-size:0.75rem; display:flex; justify-content:space-between; border-bottom:1px solid #4a533c; padding-bottom:2px; margin-bottom:4px;">
+                        <span>🦖 DINO RUN</span> <span>MENU: BIODATA</span>
                     </div>
+                    <canvas id="dinoCanvas" width="270" height="110"></canvas>
+                    <p style="font-size:0.65rem; text-align:center; margin-top:6px; color:#1a2012;">Spasi / Klik Layar untuk Lompat</p>
                 `;
+                initDinoGame();
             } else if (menu === 'skill') {
                 clickCount = 0;
                 screen.innerHTML = `
@@ -311,16 +328,113 @@
             }
         }
 
-        // LOGIKA GAME 1: TEBAK ANGKA
-        function playTebak() {
-            let guess = parseInt(document.getElementById('input-tebak').value);
-            let msg = document.getElementById('msg-tebak');
-            if(guess === targetNumber) {
-                unlocked.biodata = true;
-                msg.innerText = "BERHASIL UNLOCKED!";
-                setTimeout(() => showContent('biodata'), 1000);
-            } else {
-                msg.innerText = guess < targetNumber ? "Terlalu Rendah!" : "Terlalu Tinggi!";
+        // ================= ENGINE GAME DINO OFFLINE =================
+        function initDinoGame() {
+            const canvas = document.getElementById('dinoCanvas');
+            if(!canvas) return;
+            const ctx = canvas.getContext('2d');
+
+            // Set posisi objek awal dinosaurus (gaya retro kotak)
+            dino = { x: 25, y: 80, width: 14, height: 20, vy: 0, jumped: false };
+            obstacles = [];
+            score = 0;
+            gameStarted = false;
+
+            // Render Frame Awal (Standby Menunggu Player)
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0f110d';
+            ctx.fillRect(0, 100, canvas.width, 2); // Garis tanah
+            ctx.fillRect(dino.x, dino.y, dino.width, dino.height); // Kotak dino
+            ctx.font = '10px monospace';
+            ctx.fillText('KLIK / SPASI UNTUK MAIN', 65, 55);
+
+            // Fungsi trigger melompat
+            const triggerJump = () => {
+                if (!gameStarted) {
+                    gameStarted = true;
+                    updateDinoEngine();
+                } else if (!dino.jumped) {
+                    dino.vy = -7.2; // Gaya dorong lompatan ke atas
+                    dino.jumped = true;
+                }
+            };
+
+            // Pasang kontrol input sentuh layar & keyboard
+            canvas.onclick = triggerJump;
+            window.onkeydown = (e) => {
+                if(e.code === 'Space' || e.code === 'ArrowUp') {
+                    e.preventDefault();
+                    triggerJump();
+                }
+            };
+
+            function updateDinoEngine() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Simulasi Fisika Gravitasi Dino
+                dino.vy += 0.4;
+                dino.y += dino.vy;
+
+                // Batas pijakan tanah dino
+                if (dino.y >= 80) {
+                    dino.y = 80;
+                    dino.vy = 0;
+                    dino.jumped = false;
+                }
+
+                // Render Garis Tanah & Dino
+                ctx.fillStyle = '#0f110d';
+                ctx.fillRect(0, 100, canvas.width, 2);
+                ctx.fillRect(dino.x, dino.y, dino.width, dino.height);
+
+                // Spawn Kaktus secara acak bertahap
+                if (Math.random() < 0.015 && (obstacles.length === 0 || obstacles[obstacles.length - 1].x < canvas.width - 90)) {
+                    obstacles.push({ x: canvas.width, y: 84, width: 10, height: 16 });
+                }
+
+                // Loop pergerakan kaktus
+                for (let i = obstacles.length - 1; i >= 0; i--) {
+                    obstacles[i].x -= 3.2; // Kecepatan laju obstacle berjalan ke kiri
+                    ctx.fillRect(obstacles[i].x, obstacles[i].y, obstacles[i].width, obstacles[i].height);
+
+                    // LOGIKA CRITICAL: Deteksi Tabrakan (GAME OVER)
+                    if (dino.x < obstacles[i].x + obstacles[i].width &&
+                        dino.x + dino.width > obstacles[i].x &&
+                        dino.y < obstacles[i].y + obstacles[i].height &&
+                        dino.y + dino.height > obstacles[i].y) {
+                        
+                        // Sesuai permintaan: Jika Game Over, kunci langsung terbuka otomatis!
+                        unlocked.biodata = true; 
+                        
+                        // Hentikan game loop & bersihkan event listener keyboard
+                        cancelAnimationFrame(dinoAnimationId);
+                        window.onkeydown = null;
+
+                        // Tampilkan animasi singkat teks kalah sebelum me-load isi biodata
+                        ctx.fillStyle = '#0f110d';
+                        ctx.font = '11px monospace';
+                        ctx.fillText('💥 GAME OVER!', 95, 45);
+                        ctx.fillText('LOADING PORTFOLIO...', 70, 65);
+                        
+                        setTimeout(() => {
+                            showContent('biodata');
+                        }, 1200);
+                        return;
+                    }
+
+                    // Score bertambah secara real-time saat kaktus sukses terlewati
+                    if (obstacles[i].x + obstacles[i].width < 0) {
+                        obstacles.splice(i, 1);
+                        score += 10;
+                    }
+                }
+
+                // Tampilkan Score berjalan di pojok kanan/kiri atas layar
+                ctx.font = '9px monospace';
+                ctx.fillText(`SCORE: ${score}`, 10, 15);
+
+                // Tetap jalankan animasi frame jika belum menabrak
+                dinoAnimationId = requestAnimationFrame(updateDinoEngine);
             }
         }
 
@@ -354,8 +468,8 @@
                 screen.innerHTML = `
                     <h2>👤 BIODATA</h2>
                     <p><strong>NAMA:</strong>ADRIANSYAH,S.Kom</p>
-                    <p><strong>STATUS:</strong>Web Dev , Cyber Scurity, Seo Specialist</p>
-                    <p><strong>MISI:</strong>Exploring Anything About Technology</p>
+                    <p style="margin-top:4px;"><strong>STATUS:</strong>Web Dev, Cyber Security, SEO Specialist</p>
+                    <p style="margin-top:4px;"><strong>MISI:</strong>Exploring Anything About Technology</p>
                 `;
             } else if(menu === 'skill') {
                 screen.innerHTML = `
@@ -363,19 +477,18 @@
                     <p>- PHP (LV. 99)</p>
                     <p>- HTML5 / CSS3 (LV. 99)</p>
                     <p>- MYSQL (LV. 85)</p>
-                    <p>- WORDPRES (LV. 95)</p>
+                    <p>- WORDPRESS (LV. 95)</p>
                     <p>- Codeigniter (LV. 80)</p>
                     <p>- Laravel (LV. 80)</p>
                     <p>- Kali Linux (LV. 85)</p>
-                    <p>- Seo Specialist (LV. 95)</p>
+                    <p>- SEO Specialist (LV. 95)</p>
                 `;
             } else if(menu === 'kontak') {
                 screen.innerHTML = `
                     <h2>📞 CONTACT</h2>
                     <p><strong>EMAIL: adrnsyah18@gmail.com</strong></p>
                     <p><strong>GITHUB: <a href="https://github.com/drian-o">github.com/drian-o</a></strong></p>
-                    <p><strong>Linked: <a href="https://www.linkedin.com/in/adriansyah-dg-pt-e-6a1b68250/">Linked.com/drian-o</a></strong></p>
-                    
+                    <p><strong>GITHUB: <a href="https://www.linkedin.com/in/adriansyah-dg-pt-e-6a1b68250/">Linked.com/drian-o</a></strong></p>
                 `;
             }
         }
