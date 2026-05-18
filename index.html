@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Welcome Drian Portofolio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Courier New', Courier, monospace;
+        }
+
+        body {
+            background-color: #3a3d40;
+            background-image: radial-gradient(#515559 20%, transparent 20%), radial-gradient(#515559 20%, transparent 20%);
+            background-size: 20px 20px;
+            background-position: 0 0, 10px 10px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* BODY UTAMA GAMEBOT */
+        .gamebot {
+            background: #cbd3c0;
+            width: 360px;
+            height: 620px;
+            border-radius: 10px 10px 60px 10px;
+            box-shadow: 10px 10px 0px #222;
+            border: 4px solid #9fa896;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* LAYAR GAMEBOT */
+        .screen-border {
+            background: #777d71;
+            width: 100%;
+            height: 240px;
+            border-radius: 10px 10px 25px 10px;
+            padding: 20px;
+            box-shadow: inset 3px 3px 5px rgba(0,0,0,0.3);
+            margin-bottom: 30px;
+        }
+
+        .screen {
+            background: #8b956d;
+            width: 100%;
+            height: 100%;
+            border: 3px solid #4a533c;
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.2);
+            padding: 10px;
+            color: #0f110d;
+            overflow-y: auto;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+
+        .screen h2 {
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            border-bottom: 2px dashed #0f110d;
+            padding-bottom: 3px;
+        }
+
+        /* TOMBOL NAVIGASI MENU (Dipasang seperti D-Pad & Tombol Utama) */
+        .controls {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            align-items: center;
+            margin-top: auto;
+        }
+
+        .menu-title {
+            font-size: 0.75rem;
+            color: #555;
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .menu-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            width: 100%;
+        }
+
+        .btn-nav {
+            background: #8b1e3f;
+            color: #fff;
+            border: none;
+            padding: 12px 5px;
+            font-weight: bold;
+            font-size: 0.8rem;
+            border-radius: 5px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #4a0e20;
+            transition: 0.1s;
+            text-transform: uppercase;
+        }
+
+        .btn-nav:active {
+            box-shadow: 0 0px 0 #4a0e20;
+            transform: translateY(4px);
+        }
+
+        .btn-nav.active {
+            background: #2e6f40;
+            box-shadow: 0 4px 0 #183c22;
+        }
+
+        /* ELEMEN GAME DI DALAM LAYAR */
+        .game-box {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 5px;
+        }
+
+        .screen input {
+            background: #9bc09d;
+            border: 2px solid #0f110d;
+            padding: 4px;
+            width: 100%;
+            font-family: monospace;
+            font-weight: bold;
+            outline: none;
+        }
+
+        .screen button {
+            background: #0f110d;
+            color: #8b956d;
+            border: none;
+            padding: 5px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .screen button:hover {
+            background: #2b3026;
+        }
+
+        /* HIASAN GAMEBOT (D-PAD REPLIKA & AKSEN) */
+        .decoration {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0 10px;
+            margin-top: 15px;
+        }
+
+        .dpad {
+            width: 60px;
+            height: 60px;
+            position: relative;
+        }
+        .dpad-cross {
+            background: #222;
+            position: absolute;
+        }
+        .dpad-h { width: 60px; height: 20px; top: 20px; left: 0; border-radius: 3px; }
+        .dpad-v { width: 20px; height: 60px; top: 0; left: 20px; border-radius: 3px; }
+
+        .action-btns {
+            display: flex;
+            gap: 15px;
+            transform: rotate(-15deg);
+            margin-top: 10px;
+        }
+        .round-btn {
+            width: 35px;
+            height: 35px;
+            background: #222;
+            border-radius: 50%;
+        }
+
+        .speaker-grooves {
+            display: flex;
+            gap: 5px;
+            transform: rotate(-28deg);
+            position: absolute;
+            bottom: 25px;
+            right: 30px;
+        }
+        .groove {
+            width: 6px;
+            height: 40px;
+            background: #9fa896;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="gamebot">
+        <!-- LAYAR UTAMA -->
+        <div class="screen-border">
+            <div class="screen" id="gamebot-screen">
+                <h2>WELCOME</h2>
+                <p>Tekan tombol menu di bawah untuk memulai petualangan portofolio!</p>
+                <p style="margin-top: 15px; animation: blink 1s infinite;">▶ SELECT MENU</p>
+            </div>
+        </div>
+
+        <!-- HIASAN REPLIKA D-PAD & TOMBOL -->
+        <div class="decoration">
+            <div class="dpad">
+                <div class="dpad-cross dpad-h"></div>
+                <div class="dpad-cross dpad-v"></div>
+            </div>
+            <div class="action-btns">
+                <div class="round-btn"></div>
+                <div class="round-btn"></div>
+            </div>
+        </div>
+
+        <!-- TOMBOL MENU UTAMA -->
+        <div class="controls">
+            <div class="menu-title">-- PILIH MENU --</div>
+            <div class="menu-buttons">
+                <button class="btn-nav" id="btn-biodata" onclick="loadMenu('biodata')">Biodata</button>
+                <button class="btn-nav" id="btn-skill" onclick="loadMenu('skill')">Skill</button>
+                <button class="btn-nav" id="btn-kontak" onclick="loadMenu('kontak')">Kontak</button>
+            </div>
+        </div>
+
+        <!-- HIASAN SPEAKER -->
+        <div class="speaker-grooves">
+            <div class="groove"></div>
+            <div class="groove"></div>
+            <div class="groove"></div>
+        </div>
+    </div>
+
+    <script>
+        const screen = document.getElementById('gamebot-screen');
+        
+        // Data Status Kunci Menu
+        let unlocked = {
+            biodata: false,
+            skill: false,
+            kontak: false
+        };
+
+        // Data Rahasia Game
+        let targetNumber = Math.floor(Math.random() * 10) + 1;
+        let clickCount = 0;
+        let mathAnswer = 0;
+
+        function loadMenu(menu) {
+            // Reset highlight tombol
+            document.querySelectorAll('.btn-nav').forEach(b => b.classList.remove('active'));
+            document.getElementById(`btn-${menu}`).classList.add('active');
+
+            if (unlocked[menu]) {
+                showContent(menu);
+            } else {
+                showChallenge(menu);
+            }
+        }
+
+        // TAMPILAN TANTANGAN GAME
+        function showChallenge(menu) {
+            if (menu === 'biodata') {
+                screen.innerHTML = `
+                    <h2>🔒 LOCKED</h2>
+                    <p>Mainkan "TEBAK ANGKA" untuk membuka Biodata!</p>
+                    <div class="game-box">
+                        <label>Tebak (1-10):</label>
+                        <input type="number" id="input-tebak" min="1" max="10">
+                        <button onclick="playTebak()">SUBMIT</button>
+                        <p id="msg-tebak" style="color:#222;"></p>
+                    </div>
+                `;
+            } else if (menu === 'skill') {
+                clickCount = 0;
+                screen.innerHTML = `
+                    <h2>🔒 LOCKED</h2>
+                    <p>Hancurkan tombol ini! Klik 10 kali dengan cepat!</p>
+                    <div class="game-box">
+                        <button onclick="playKlik()" style="padding:15px; background:#0f110d; color:#8b956d;">KLIK DISINI!</button>
+                        <p id="msg-klik" style="text-align:center; font-size:1.2rem;">0 / 10</p>
+                    </div>
+                `;
+            } else if (menu === 'kontak') {
+                let n1 = Math.floor(Math.random() * 9) + 2;
+                let n2 = Math.floor(Math.random() * 9) + 2;
+                mathAnswer = n1 * n2;
+                screen.innerHTML = `
+                    <h2>🔒 LOCKED</h2>
+                    <p>Selesaikan kalkulasi matriks Gamebot ini:</p>
+                    <div class="game-box">
+                        <p style="font-size:1.1rem; text-align:center;">${n1} x ${n2} = ?</p>
+                        <input type="number" id="input-math">
+                        <button onclick="playMath()">HITUNG</button>
+                        <p id="msg-math"></p>
+                    </div>
+                `;
+            }
+        }
+
+        // LOGIKA GAME 1: TEBAK ANGKA
+        function playTebak() {
+            let guess = parseInt(document.getElementById('input-tebak').value);
+            let msg = document.getElementById('msg-tebak');
+            if(guess === targetNumber) {
+                unlocked.biodata = true;
+                msg.innerText = "BERHASIL UNLOCKED!";
+                setTimeout(() => showContent('biodata'), 1000);
+            } else {
+                msg.innerText = guess < targetNumber ? "Terlalu Rendah!" : "Terlalu Tinggi!";
+            }
+        }
+
+        // LOGIKA GAME 2: KLIK CEPAT
+        function playKlik() {
+            clickCount++;
+            document.getElementById('msg-klik').innerText = `${clickCount} / 10`;
+            if(clickCount >= 10) {
+                unlocked.skill = true;
+                document.getElementById('msg-klik').innerText = "SUCCESS!";
+                setTimeout(() => showContent('skill'), 800);
+            }
+        }
+
+        // LOGIKA GAME 3: MATEMATIKA REAKSI
+        function playMath() {
+            let ans = parseInt(document.getElementById('input-math').value);
+            let msg = document.getElementById('msg-math');
+            if(ans === mathAnswer) {
+                unlocked.kontak = true;
+                msg.innerText = "SISTEM TERBUKA!";
+                setTimeout(() => showContent('kontak'), 1000);
+            } else {
+                msg.innerText = "SALAH! Coba lagi.";
+            }
+        }
+
+        // TAMPILAN JIKA GAME SUDAH MENANG (KONTEN PORTFOLIO)
+        function showContent(menu) {
+            if(menu === 'biodata') {
+                screen.innerHTML = `
+                    <h2>👤 BIODATA</h2>
+                    <p><strong>NAMA:</strong>ADRIANSYAH,S.Kom</p>
+                    <p><strong>STATUS:</strong>Web Dev , Cyber Scurity, Seo Specialist</p>
+                    <p><strong>MISI:</strong>Exploring Anything About Technology</p>
+                `;
+            } else if(menu === 'skill') {
+                screen.innerHTML = `
+                    <h2>⚡ SKILLS</h2>
+                    <p>- PHP (LV. 99)</p>
+                    <p>- HTML5 / CSS3 (LV. 99)</p>
+                    <p>- MYSQL (LV. 85)</p>
+                    <p>- WORDPRES (LV. 95)</p>
+                    <p>- Codeigniter (LV. 80)</p>
+                    <p>- Laravel (LV. 80)</p>
+                    <p>- Kali Linux (LV. 85)</p>
+                    <p>- Seo Specialist (LV. 95)</p>
+                `;
+            } else if(menu === 'kontak') {
+                screen.innerHTML = `
+                    <h2>📞 CONTACT</h2>
+                    <p><strong>EMAIL: adrnsyah18@gmail.com</strong></p>
+                    <p><strong>GITHUB: <a href="https://github.com/drian-o">github.com/drian-o</a></strong></p>
+                    <p><strong>GITHUB: <a href="https://www.linkedin.com/in/adriansyah-dg-pt-e-6a1b68250/">Linked.com/drian-o</a></strong></p>
+                    
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
